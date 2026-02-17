@@ -2,16 +2,17 @@ class Product:
     """
     Класс продукта
     """
-    name: str
-    price: float
-    description: str
-    quantity: int
 
-    def __init__(self, name, price, description, quantity):
+    def __init__(self, name: str, price: float, description: str, quantity: int):
         self.name = name
         self.price = price
         self.description = description
         self.quantity = quantity
+
+    def __eq__(self, other):
+        if not isinstance(other, Product):
+            return NotImplemented
+        return self.name == other.name and self.description == other.description
 
     def check_quantity(self, quantity) -> bool:
         """
@@ -21,9 +22,12 @@ class Product:
 
     def buy(self, quantity):
         """
-        Проверьте количество продукта используя метод check_quantity
-        Если продуктов не хватает, то выбросите исключение ValueError
+        Проверка количества продукта методом check_quantity
+        Если продуктов не хватает, то исключение ValueError
         """
+        if quantity <= 0:
+            raise ValueError("Количество должно быть положительным")
+
         if not self.check_quantity(quantity):
             raise ValueError(
                 f"Недостаточно товара '{self.name}'. "
@@ -33,7 +37,7 @@ class Product:
         self.quantity -= quantity
 
     def __hash__(self):
-        return hash(self.name + self.description)
+        return hash((self.name, self.description))
 
 
 class Cart:
@@ -53,6 +57,9 @@ class Cart:
         Метод добавления продукта в корзину.
         Если продукт уже есть в корзине, то увеличиваем количество
         """
+        if buy_count <= 0:
+            raise ValueError("Количество должно быть положительным")
+
         self.products[product] = self.products.get(product, 0) + buy_count
 
     def remove_product(self, product: Product, remove_count=None):
@@ -61,6 +68,9 @@ class Cart:
         Если remove_count не передан, то удаляется вся позиция
         Если remove_count больше, чем количество продуктов в позиции, то удаляется вся позиция
         """
+        if remove_count is not None and remove_count <= 0:
+            raise ValueError("Количество должно быть положительным")
+
         if product not in self.products:
             return
 
@@ -70,7 +80,7 @@ class Cart:
             self.products[product] -= remove_count
 
     def clear(self):
-        return self.products.clear()
+        self.products.clear()
 
     def get_total_price(self) -> float:
         return sum(
@@ -81,8 +91,7 @@ class Cart:
     def buy(self):
         """
         Метод покупки.
-        Учтите, что товаров может не хватать на складе.
-        В этом случае нужно выбросить исключение ValueError
+        Если товаров не хватает на складе, исключение ValueError
         """
         for product, buy_count in self.products.items():
             if not product.check_quantity(buy_count):
